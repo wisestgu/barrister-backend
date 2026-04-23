@@ -100,7 +100,7 @@ async function sendTyping(chatId: number): Promise<void> {
 
 // ─── Main webhook endpoint ─────────────────────────────────────────────────
 
-router.post('/telegram', async (req, res) => {
+router.post('/', async (req, res) => {
   // Always respond 200 immediately — Telegram will retry if we don't
   res.sendStatus(200);
 

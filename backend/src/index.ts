@@ -46,8 +46,8 @@ app.get('/', (req, res) => {
   });
 });
 
-// ── Telegram webhook (no auth — Telegram sends POST to /telegram) ────────────
-app.use('/', telegramRoutes);
+// ── Telegram webhook — mounted at /telegram so router.post('/') matches ──────
+app.use('/telegram', telegramRoutes);
 
 // ── API routes (protected with X-Internal-Secret) ───────────────────────────
 app.use('/api', validateInternalSecret);

@@ -1,4 +1,5 @@
 import express from 'express';
+import telegramRoutes from './routes/telegram.js';
 import cors from 'cors';
 import { config } from './config.js';
 import { validateInternalSecret, errorHandler } from './middleware.js';
@@ -8,7 +9,8 @@ import letterRoutes from './routes/letter.js';
 import transcribeRoutes from './routes/transcribe.js';
 
 const app = express();
-
+// Telegram webhook (NO auth)
+app.use('/', telegramRoutes);
 // Middleware
 app.use(
   cors({
@@ -28,6 +30,9 @@ app.get('/health', (req, res) => {
     environment: config.nodeEnv,
   });
 });
+
+// ✅ ADD THIS HERE
+app.use('/', telegramRoutes);
 
 // API routes with authentication
 app.use('/api', validateInternalSecret);

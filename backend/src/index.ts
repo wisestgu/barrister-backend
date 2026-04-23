@@ -1,5 +1,4 @@
 import express from 'express';
-import telegramRoutes from './routes/telegram.js';
 import cors from 'cors';
 import { config } from './config.js';
 import { validateInternalSecret, errorHandler } from './middleware.js';
@@ -7,15 +6,17 @@ import { pdfLoader, initializePDFDocuments } from './utils/pdfLoader.js';
 import chatRoutes from './routes/chat.js';
 import letterRoutes from './routes/letter.js';
 import transcribeRoutes from './routes/transcribe.js';
+import telegramRoutes from './routes/telegram.js';
 
 const app = express();
+
+// ── Request logger ──────────────────────────────────────────────────────────
 app.use((req, res, next) => {
-  console.log("🌍 Incoming:", req.method, req.url);
+  console.log('🌍 Incoming:', req.method, req.url);
   next();
 });
-// Telegram webhook (NO auth)
-app.use('/', telegramRoutes);
-// Middleware
+
+// ── CORS ────────────────────────────────────────────────────────────────────
 app.use(
   cors({
     origin: config.allowedOrigins,
@@ -23,10 +24,11 @@ app.use(
   })
 );
 
+// ── Body parsers — MUST come before ALL routes that read req.body ────────────
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ limit: '50mb', extended: true }));
 
-// Health check endpoint (no auth required)
+// ── Health check (no auth required) ─────────────────────────────────────────
 app.get('/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -35,16 +37,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-// ✅ ADD THIS HERE
-app.use('/', telegramRoutes);
-
-// API routes with authentication
-app.use('/api', validateInternalSecret);
-app.use('/api/chat', chatRoutes);
-app.use('/api/generate-letter', letterRoutes);
-app.use('/api/transcribe', transcribeRoutes);
-
-// Health check at root
+// ── Root info ────────────────────────────────────────────────────────────────
 app.get('/', (req, res) => {
   res.json({
     name: 'Barrister Claude API',
@@ -53,7 +46,16 @@ app.get('/', (req, res) => {
   });
 });
 
-// 404 handler
+// ── Telegram webhook (no auth — Telegram sends POST to /telegram) ────────────
+app.use('/', telegramRoutes);
+
+// ── API routes (protected with X-Internal-Secret) ───────────────────────────
+app.use('/api', validateInternalSecret);
+app.use('/api/chat', chatRoutes);
+app.use('/api/generate-letter', letterRoutes);
+app.use('/api/transcribe', transcribeRoutes);
+
+// ── 404 handler ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).json({
     error: 'Not Found',
@@ -61,21 +63,21 @@ app.use((req, res) => {
   });
 });
 
-// Error handler
+// ── Error handler ─────────────────────────────────────────────────────────────
 app.use(errorHandler);
 
-// Start server
+// ── Start server ──────────────────────────────────────────────────────────────
 const port = config.port;
 
 async function startServer() {
-  // Initialize PDF documents before starting server
   await initializePDFDocuments();
-  
+
   app.listen(port, () => {
     console.log(`🏛️  Barrister Claude API running on port ${port}`);
     console.log(`Environment: ${config.nodeEnv}`);
     console.log(`Allowed origins: ${config.allowedOrigins.join(', ')}`);
     console.log(`Health check: http://localhost:${port}/health`);
+    console.log(`Telegram webhook: POST /telegram`);
     console.log(`\n📚 Law documents: ${pdfLoader.getDocumentNames().join(', ') || 'None loaded'}`);
   });
 }

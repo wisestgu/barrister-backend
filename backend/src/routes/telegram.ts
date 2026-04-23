@@ -1,9 +1,12 @@
 import { Router } from 'express';
+import axios from 'axios';
 
 const router = Router();
 
 router.post('/telegram', async (req, res) => {
   try {
+    console.log("🔥 TELEGRAM HIT"); // ADD THIS
+
     const message = req.body?.message;
 
     if (message?.text) {
@@ -12,20 +15,15 @@ router.post('/telegram', async (req, res) => {
 
       console.log("User said:", userText);
 
-      // 👇 simple reply
       const reply = `You said: ${userText}`;
 
-      // send message back to Telegram
-      await fetch(`https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      await axios.post(
+        `https://api.telegram.org/bot${process.env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+        {
           chat_id: chatId,
           text: reply,
-        }),
-      });
+        }
+      );
     }
 
     res.sendStatus(200);

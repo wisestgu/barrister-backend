@@ -9,6 +9,10 @@ import letterRoutes from './routes/letter.js';
 import transcribeRoutes from './routes/transcribe.js';
 
 const app = express();
+app.use((req, res, next) => {
+  console.log("🌍 Incoming:", req.method, req.url);
+  next();
+});
 // Telegram webhook (NO auth)
 app.use('/', telegramRoutes);
 // Middleware
